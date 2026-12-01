@@ -1,0 +1,29 @@
+{
+  "name": "林耀程",
+  "role": "插画师 · 角色设计",
+  "tagline": "你好，我是林耀程，一名专注于角色设计的插画师。我热衷于用线条与色彩，为每一个角色注入性格与故事。",
+  "tags": ["角色设计", "插画", "概念设计"],
+  "about": [
+    "你好，我是林耀程，专注于角色设计与插画创作。我喜欢从角色本身的性格与经历出发，探索外形、服装、神态之间的呼应，让每一个角色都有属于自己的故事。",
+    "在创作中，我注重线条的节奏与色彩的叙事感，希望笔下的角色不仅能被看见，更能被记住。"
+  ],
+  "tools": ["Procreate", "Photoshop", "Clip Studio Paint", "SAI"],
+  "contacts": [
+    { "icon": "📧", "label": "邮箱", "value": "your.email@example.com" },
+    { "icon": "💬", "label": "微信", "value": "your_wechat" },
+    { "icon": "🎨", "label": "ArtStation / 微博", "value": "@your_id" }
+  ],
+  "works": [
+    { "title": "Exy", "full": "images/full/work-01.jpg", "thumb": "images/thumb/work-01.jpg", "w": 739, "h": 1600 },
+    { "title": "shok", "full": "images/full/work-02.jpg", "thumb": "images/thumb/work-02.jpg", "w": 1600, "h": 1600 },
+    { "title": "白鸦", "full": "images/full/work-03.jpg", "thumb": "images/thumb/work-03.jpg", "w": 1091, "h": 1600 },
+    { "title": "曾猹", "full": "images/full/work-04.jpg", "thumb": "images/thumb/work-04.jpg", "w": 1117, "h": 624 },
+    { "title": "菲斯塔", "full": "images/full/work-05.jpg", "thumb": "images/thumb/work-05.jpg", "w": 1424, "h": 1600 },
+    { "title": "克洛芙", "full": "images/full/work-06.jpg", "thumb": "images/thumb/work-06.jpg", "w": 1131, "h": 1600 },
+    { "title": "巫鸢", "full": "images/full/work-07.jpg", "thumb": "images/thumb/work-07.jpg", "w": 1308, "h": 1600 },
+    { "title": "希洛德", "full": "images/full/work-08.jpg", "thumb": "images/thumb/work-08.jpg", "w": 1032, "h": 1200 },
+    { "title": "芽娜", "full": "images/full/work-09.jpg", "thumb": "images/thumb/work-09.jpg", "w": 1131, "h": 1600 },
+    { "title": "夜怜", "full": "images/full/work-10.jpg", "thumb": "images/thumb/work-10.jpg", "w": 1600, "h": 1251 },
+    { "title": "遗落鱼", "full": "images/full/work-11.jpg", "thumb": "images/thumb/work-11.jpg", "w": 1131, "h": 1600 }
+  ]
+}

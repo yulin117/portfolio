@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作品集后台管理</title>
+<style>
+  :root {
+    --bg: #F6F1E7; --card: #FFFDF8; --text: #43382E; --muted: #8A7C6B;
+    --accent: #B08D5B; --accent-deep: #967443; --line: #E6DCC9; --danger: #C0524A;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.6; }
+  button { font-family: var(--sans); cursor: pointer; }
+  input, textarea { font-family: var(--sans); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50; background: rgba(246,241,231,.92);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner { max-width: 1000px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 18px; letter-spacing: 1px; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 8px 16px; border-radius: 8px; font-size: 14px; transition: .2s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+  .btn-primary { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+  .btn-primary:hover { background: #866b3e; color: #fff; }
+  .btn-danger { color: var(--danger); border-color: #E6C3C0; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin-bottom: 16px; color: var(--accent-deep); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; background: #fff; color: var(--text);
+  }
+  .field textarea { min-height: 80px; resize: vertical; }
+  .field .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 8px 18px; border-radius: 999px; font-size: 14px; }
+  .tabs button.active { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* 作品列表 */
+  .work-row { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+  .wr-preview { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; flex-shrink: 0; background: var(--bg); }
+  .wr-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .wr-body { flex: 1; }
+  .wr-title { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .wr-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .wr-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .wr-actions button { border: 1px solid var(--line); background: #fff; color: var(--text); width: 34px; height: 34px; border-radius: 8px; font-size: 14px; }
+  .wr-actions button.danger { color: var(--danger); }
+  .wr-actions button.wide { width: auto; padding: 0 12px; }
+
+  /* 联系方式行 */
+  .contact-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .contact-row input { flex: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .contact-row input.c-icon { flex: 0 0 60px; }
+  .contact-row input.c-label { flex: 0 0 110px; }
+  .contact-row button { border: 1px solid var(--line); background: #fff; color: var(--danger); width: 36px; height: 36px; border-radius: 8px; }
+
+  .status { padding: 12px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 16px; display: none; }
+  .status.ok { display: block; background: #E8F0E4; color: #3A6B3A; border: 1px solid #C8DBC4; }
+  .status.err { display: block; background: #F7E6E4; color: #9A3B33; border: 1px solid #E8C7C3; }
+  .status.info { display: block; background: #F0EBDF; color: #6B5B3E; border: 1px solid #E0D5BE; }
+
+  .auth-box { max-width: 560px; margin: 40px auto; }
+  .auth-box ol { margin: 12px 0 16px 20px; font-size: 14px; color: var(--muted); }
+  .auth-box li { margin-bottom: 6px; }
+  .auth-box code { background: #efe7d7; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+
+  .sticky-publish { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,253,248,.95); border-top: 1px solid var(--line); backdrop-filter: blur(8px); }
+  .sticky-publish-inner { max-width: 1000px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sticky-publish .info { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <h1>🎨 作品集后台</h1>
+    <div class="topbar-actions">
+      <span id="repoBadge" style="font-size:13px;color:var(--muted)"></span>
+      <a class="btn" id="openSiteBtn" href="./" target="_blank">打开前台</a>
+      <button class="btn" id="logoutBtn" style="display:none">登出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 认证界面 -->
+<div class="wrap" id="authScreen" style="display:none">
+  <div class="card auth-box">
+    <h2>连接你的 GitHub 仓库</h2>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:12px">后台通过 GitHub 令牌写入内容，令牌只保存在<strong>这台设备的浏览器</strong>里，其他设备无法编辑。</p>
+    <ol>
+      <li>打开 github.com → 头像 → <code>Settings</code> → <code>Developer settings</code> → <code>Personal access tokens</code> → <code>Fine-grained tokens</code> → <code>Generate new token</code></li>
+      <li>Repository access 选 <code>Only select repositories</code> → 选中你的作品集仓库</li>
+      <li>Permissions 里把 <code>Contents</code> 设为 <code>Read and write</code></li>
+      <li>生成后复制令牌（<code>github_pat_...</code> 开头），粘贴到下面</li>
+    </ol>
+    <div class="field">
+      <label>仓库所有者（你的 GitHub 用户名）</label>
+      <input id="cfgOwner" placeholder="例如 linyaocheng">
+    </div>
+    <div class="field">
+      <label>仓库名</label>
+      <input id="cfgRepo" placeholder="例如 portfolio">
+    </div>
+    <div class="field">
+      <label>GitHub 令牌（Fine-grained token）</label>
+      <input id="cfgToken" type="password" placeholder="github_pat_...">
+    </div>
+    <button class="btn btn-primary" id="connectBtn" style="width:100%">连接并进入后台</button>
+    <div class="status" id="authStatus"></div>
+  </div>
+</div>
+
+<!-- 编辑界面 -->
+<div class="wrap" id="editorScreen" style="display:none">
+  <div class="status" id="editorStatus"></div>
+
+  <div class="tabs">
+    <button data-tab="basic" class="active">基本信息</button>
+    <button data-tab="about">关于我</button>
+    <button data-tab="contact">联系方式</button>
+    <button data-tab="works">作品管理</button>
+  </div>
+
+  <div class="panel active" id="panel-basic">
+    <div class="card">
+      <div class="field"><label>姓名</label><input id="f-name"></div>
+      <div class="field"><label>职位 / 副标题</label><input id="f-role" placeholder="例如：插画师 · 角色设计"></div>
+      <div class="field"><label>一句话介绍（首屏）</label><textarea id="f-tagline"></textarea></div>
+      <div class="field"><label>标签（用逗号分隔）</label><input id="f-tags" placeholder="角色设计, 插画, 概念设计"><div class="hint">首屏名字下方的小标签</div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-about">
+    <div class="card">
+      <div class="field"><label>关于我（每段一行）</label><textarea id="f-about" style="min-height:140px"></textarea></div>
+      <div class="field"><label>常用工具（用逗号分隔）</label><input id="f-tools" placeholder="Procreate, Photoshop, Clip Studio Paint"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-contact">
+    <div class="card">
+      <div id="contactList"></div>
+      <button class="btn" id="addContactBtn">+ 添加联系方式</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-works">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <span style="font-size:14px;color:var(--muted)">拖动顺序可用 ↑↓ 调整，图片上传后会自动压缩</span>
+        <button class="btn btn-primary" id="addWorkBtn">+ 添加作品</button>
+      </div>
+      <div id="worksList"></div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+</div>
+
+<div class="sticky-publish" id="publishBar" style="display:none">
+  <div class="sticky-publish-inner">
+    <div class="info" id="publishInfo">修改后点击右侧发布</div>
+    <button class="btn btn-primary" id="publishBtn">保存并发布</button>
+  </div>
+</div>
+
+<script>
+  const API = "https://api.github.com";
+  const LS = { token: "pf_token", owner: "pf_owner", repo: "pf_repo" };
+
+  let token = localStorage.getItem(LS.token) || "";
+  let owner = localStorage.getItem(LS.owner) || "";
+  let repo = localStorage.getItem(LS.repo) || "";
+  let sha = null;                 // content.json 当前版本 sha
+  let contactsState = [];
+  let worksState = [];
+
+  // ---------- 基础工具 ----------
+  function $(id) { return document.getElementById(id); }
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  function dataURLToB64(dataURL) { return dataURL.split(",")[1]; }
+  function splitList(s) {
+    return String(s || "").split(/[,，、\n]/).map(x => x.trim()).filter(Boolean);
+  }
+  function showStatus(elId, msg, type) {
+    const el = $(elId);
+    el.textContent = msg;
+    el.className = "status " + type;
+  }
+
+  async function ghRequest(method, path, body) {
+    const res = await fetch(API + path, {
+      method,
+      headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).message || ""; } catch (e) {}
+      throw new Error(method + " " + path + " → " + res.status + " " + detail);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  function detectRepo() {
+    const host = location.hostname;
+    const parts = location.pathname.split("/").filter(Boolean);
+    if (host.endsWith("github.io")) {
+      const o = host.replace(".github.io", "");
+      return { owner: o, repo: parts[0] || (o + ".github.io") };
+    }
+    return { owner: "", repo: "" };
+  }
+
+  // ---------- 认证 ----------
+  function showAuth() {
+    $("authScreen").style.display = "";
+    $("editorScreen").style.display = "none";
+    $("publishBar").style.display = "none";
+    $("logoutBtn").style.display = "none";
+    const d = detectRepo();
+    if (!$("cfgOwner").value) $("cfgOwner").value = d.owner;
+    if (!$("cfgRepo").value) $("cfgRepo").value = d.repo;
+  }
+  function showEditor() {
+    $("authScreen").style.display = "none";
+    $("editorScreen").style.display = "";
+    $("publishBar").style.display = "";
+    $("logoutBtn").style.display = "";
+    $("repoBadge").textContent = owner + "/" + repo;
+  }
+
+  $("connectBtn").addEventListener("click", async () => {
+    token = $("cfgToken").value.trim();
+    owner = $("cfgOwner").value.trim();
+    repo = $("cfgRepo").value.trim();
+    if (!token || !owner || !repo) { showStatus("authStatus", "请填写用户名、仓库名和令牌", "err"); return; }
+    try {
+      await ghRequest("GET", "/repos/" + owner + "/" + repo);
+      localStorage.setItem(LS.token, token);
+      localStorage.setItem(LS.owner, owner);
+      localStorage.setItem(LS.repo, repo);
+      showEditor();
+      await loadContent();
+    } catch (e) {
+      showStatus("authStatus", "连接失败：" + e.message, "err");
+    }
+  });
+
+  $("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem(LS.token);
+    token = ""; sha = null;
+    showAuth();
+  });
+
+  // ---------- 加载内容 ----------
+  async function loadContent() {
+    showStatus("editorStatus", "正在读取内容…", "info");
+    let content = null;
+    try {
+      const data = await ghRequest("GET", "/repos/" + owner + "/" + repo + "/contents/content.json");
+      sha = data.sha;
+      content = JSON.parse(b64ToUtf8(data.content));
+    } catch (e) {
+      // content.json 不存在时使用空内容
+      sha = null;
+      content = { name: "", role: "", tagline: "", tags: [], about: [], tools: [], contacts: [], works: [] };
+    }
+    fillForm(content);
+    showStatus("editorStatus", "内容已加载，编辑后点击下方「保存并发布」", "ok");
+  }
+
+  function fillForm(c) {
+    $("f-name").value = c.name || "";
+    $("f-role").value = c.role || "";
+    $("f-tagline").value = c.tagline || "";
+    $("f-tags").value = (c.tags || []).join(", ");
+    $("f-about").value = (c.about || []).join("\n\n");
+    $("f-tools").value = (c.tools || []).join(", ");
+    contactsState = (c.contacts || []).map(x => ({ icon: x.icon || "", label: x.label || "", value: x.value || "" }));
+    worksState = (c.works || []).map(x => ({ title: x.title || "", full: x.full || "", thumb: x.thumb || "", w: x.w || 0, h: x.h || 0, _newImage: false }));
+    renderContacts();
+    renderWorksList();
+  }
+
+  // ---------- 标签页 ----------
+  document.querySelectorAll(".tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("panel-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // ---------- 联系方式 ----------
+  function renderContacts() {
+    const list = $("contactList");
+    list.innerHTML = "";
+    contactsState.forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "contact-row";
+      row.innerHTML =
+        '<input class="c-icon" data-i="' + i + '" data-k="icon" placeholder="图标" value="' + escapeHtml(c.icon) + '">' +
+        '<input class="c-label" data-i="' + i + '" data-k="label" placeholder="名称" value="' + escapeHtml(c.label) + '">' +
+        '<input class="c-value" data-i="' + i + '" data-k="value" placeholder="内容" value="' + escapeHtml(c.value) + '">' +
+        '<button data-del="' + i + '" title="删除">×</button>';
+      list.appendChild(row);
+    });
+    list.querySelectorAll("input").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const i = +inp.dataset.i, k = inp.dataset.k;
+        contactsState[i][k] = inp.value;
+      });
+    });
+    list.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        contactsState.splice(+btn.dataset.del, 1);
+        renderContacts();
+      });
+    });
+  }
+  $("addContactBtn").addEventListener("click", () => {
+    contactsState.push({ icon: "📧", label: "", value: "" });
+    renderContacts();
+  });
+
+  // ---------- 图片处理（客户端压缩） ----------
+  async function processImageFile(file) {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const maxDim = Math.max(bitmap.width, bitmap.height);
+    const fs = Math.min(1, 1600 / maxDim);
+    const fw = Math.max(1, Math.round(bitmap.width * fs));
+    const fh = Math.max(1, Math.round(bitmap.height * fs));
+    const ts = Math.min(1, 640 / maxDim);
+    const tw = Math.max(1, Math.round(bitmap.width * ts));
+    const th = Math.max(1, Math.round(bitmap.height * ts));
+    function draw(w, h, q) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#F6F1E7"; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      return c.toDataURL("image/jpeg", q);
+    }
+    return { full: draw(fw, fh, 0.86), thumb: draw(tw, th, 0.8), w: fw, h: fh };
+  }
+
+  // ---------- 作品管理 ----------
+  let replaceIndex = -1;
+
+  function renderWorksList() {
+    const list = $("worksList");
+    list.innerHTML = "";
+    if (!worksState.length) {
+      list.innerHTML = '<p style="color:var(--muted);font-size:14px">还没有作品，点击右上角「+ 添加作品」。</p>';
+      return;
+    }
+    worksState.forEach((w, i) => {
+      const row = document.createElement("div");
+      row.className = "work-row";
+      const src = w.thumb || "";
+      const meta = (w.w || "?") + " × " + (w.h || "?") + (w._newImage ? " · 新图（发布时上传）" : "");
+      row.innerHTML =
+        '<div class="wr-preview"><img src="' + escapeHtml(src) + '" alt=""></div>' +
+        '<div class="wr-body">' +
+          '<input class="wr-title" data-i="' + i + '" value="' + escapeHtml(w.title) + '" placeholder="作品名称">' +
+          '<div class="wr-meta">' + escapeHtml(meta) + '</div>' +
+        '</div>' +
+        '<div class="wr-actions">' +
+          '<button data-a="up" data-i="' + i + '">↑</button>' +
+          '<button data-a="down" data-i="' + i + '">↓</button>' +
+          '<button class="wide" data-a="replace" data-i="' + i + '">换图</button>' +
+          '<button class="danger" data-a="del" data-i="' + i + '">×</button>' +
+        '</div>';
+      list.appendChild(row);
+    });
+    list.querySelectorAll(".wr-title").forEach(inp => {
+      inp.addEventListener("input", () => { worksState[+inp.dataset.i].title = inp.value; });
+    });
+    list.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const i = +btn.dataset.i, a = btn.dataset.a;
+        if (a === "up" && i > 0) { [worksState[i-1], worksState[i]] = [worksState[i], worksState[i-1]]; renderWorksList(); }
+        if (a === "down" && i < worksState.length - 1) { [worksState[i+1], worksState[i]] = [worksState[i], worksState[i+1]]; renderWorksList(); }
+        if (a === "del") { worksState.splice(i, 1); renderWorksList(); }
+        if (a === "replace") { replaceIndex = i; $("fileInput").click(); }
+      });
+    });
+  }
+
+  $("addWorkBtn").addEventListener("click", () => { replaceIndex = -1; $("fileInput").click(); });
+
+  $("fileInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    $("publishInfo").textContent = "正在压缩图片…";
+    try {
+      const img = await processImageFile(file);
+      if (replaceIndex >= 0) {
+        const w = worksState[replaceIndex];
+        w.full = img.full; w.thumb = img.thumb; w.w = img.w; w.h = img.h; w._newImage = true;
+      } else {
+        worksState.push({ title: "", full: img.full, thumb: img.thumb, w: img.w, h: img.h, _newImage: true });
+      }
+      renderWorksList();
+      $("publishInfo").textContent = "图片已就绪，点击「保存并发布」上传";
+    } catch (err) {
+      $("publishInfo").textContent = "图片处理失败：" + err.message;
+    }
+    e.target.value = "";
+  });
+
+  // ---------- 发布 ----------
+  $("publishBtn").addEventListener("click", async () => {
+    const btn = $("publishBtn");
+    btn.disabled = true;
+    try {
+      // 1. 上传新图片
+      const newWorks = worksState.filter(w => w._newImage);
+      for (let k = 0; k < newWorks.length; k++) {
+        const w = newWorks[k];
+        $("publishInfo").textContent = "上传图片 " + (k + 1) + "/" + newWorks.length + "…";
+        const stamp = Date.now() + "-" + k;
+        const fullPath = "images/full/w-" + stamp + ".jpg";
+        const thumbPath = "images/thumb/w-" + stamp + ".jpg";
+        await ghRequest("PUT", "/repos/" + owner + "/" + repo + "/contents/" + fullPath, { message: "上传作品图", content: dataURLToB64(w.full) });
+        await ghRequest("PUT", "/repos/" + owner + "/" + repo + "/contents/" + thumbPath, { message: "上传作品缩略图", content: dataURLToB64(w.thumb) });
+        w.full = fullPath; w.thumb = thumbPath;
+        delete w._newImage;
+      }
+
+      // 2. 组装内容
+      const content = {
+        name: $("f-name").value.trim(),
+        role: $("f-role").value.trim(),
+        tagline: $("f-tagline").value.trim(),
+        tags: splitList($("f-tags").value),
+        about: $("f-about").value.split(/\n+/).map(x => x.trim()).filter(Boolean),
+        tools: splitList($("f-tools").value),
+        contacts: contactsState.filter(c => c.value.trim() || c.label.trim()),
+        works: worksState.map(w => ({ title: w.title, full: w.full, thumb: w.thumb, w: w.w, h: w.h }))
+      };
+
+      // 3. 写回 content.json
+      $("publishInfo").textContent = "写入内容…";
+      const body = { message: "更新作品集内容", content: utf8ToB64(JSON.stringify(content, null, 2)) };
+      if (sha) body.sha = sha;
+      const res = await ghRequest("PUT", "/repos/" + owner + "/" + repo + "/contents/content.json", body);
+      sha = res.content ? res.content.sha : sha;
+
+      $("publishInfo").textContent = "✅ 已发布，1~2 分钟后前台自动更新";
+      showStatus("editorStatus", "发布成功！1~2 分钟后刷新前台即可看到最新内容。", "ok");
+    } catch (e) {
+      $("publishInfo").textContent = "发布失败";
+      showStatus("editorStatus", "发布失败：" + e.message, "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- 初始化 ----------
+  if (token && owner && repo) {
+    showEditor();
+    loadContent().catch(e => showStatus("editorStatus", "加载失败：" + e.message, "err"));
+  } else {
+    showAuth();
+  }
+</script>
+</body>
+</html>
